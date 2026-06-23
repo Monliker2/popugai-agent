@@ -28,11 +28,47 @@ jobs:
           SHA256=$(sha256sum v${{ env.VERSION }}.tar.gz | awk '{ print $1 }')
           sed -i "s/^sha256sums=.*/sha256sums=('${SHA256}')/" build/aur/PKGBUILD
 
-      - name: Publish to AUR
+      - name: Publish source package to AUR
         uses: KSXGitHub/github-actions-deploy-aur@v2.7.0
         with:
           pkgname: popugai-agent
           pkgbuild: ./build/aur/PKGBUILD
+          commit_username: ${{ secrets.AUR_USERNAME }}
+          commit_email: ${{ secrets.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: Update to version ${{ env.VERSION }}
+          ssh_keyscan_types: rsa,ecdsa,ed25519
+
+  publish-aur-bin:
+    needs: publish-aur
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Extract Version
+        id: get_version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
+
+      - name: Wait for Release Artifacts
+        run: sleep 30 # Simple wait to ensure the build job has published artifacts to the GitHub release
+
+      - name: Update PKGBUILD Version
+        run: |
+          sed -i "s/^pkgver=.*/pkgver=${{ env.VERSION }}/" build/aur-bin/PKGBUILD
+          sed -i "s/^pkgrel=.*/pkgrel=1/" build/aur-bin/PKGBUILD
+
+      - name: Generate Checksums for Binary
+        run: |
+          wget https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/popugai-agent-linux-amd64
+          SHA256=$(sha256sum popugai-agent-linux-amd64 | awk '{ print $1 }')
+          sed -i "s/^sha256sums=.*/sha256sums=('${SHA256}')/" build/aur-bin/PKGBUILD
+
+      - name: Publish bin package to AUR
+        uses: KSXGitHub/github-actions-deploy-aur@v2.7.0
+        with:
+          pkgname: popugai-agent-bin
+          pkgbuild: ./build/aur-bin/PKGBUILD
           commit_username: ${{ secrets.AUR_USERNAME }}
           commit_email: ${{ secrets.AUR_EMAIL }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}

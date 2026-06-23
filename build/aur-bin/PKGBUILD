@@ -1,0 +1,19 @@
+# Maintainer: Your Name <your.email@example.com>
+pkgname=popugai-agent-bin
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="A cross-platform SSH agent and key manager with GUI (pre-compiled binary)"
+arch=('x86_64')
+url="https://github.com/Monliker2/popugai-agent"
+license=('MIT')
+depends=('glibc')
+provides=('popugai-agent')
+conflicts=('popugai-agent')
+
+# We use SKIP here because the CI will automatically inject the correct hash
+source=("popugai-agent-${pkgver}::https://github.com/Monliker2/popugai-agent/releases/download/v${pkgver}/popugai-agent-linux-amd64")
+sha256sums=('SKIP')
+
+package() {
+  install -Dm755 "popugai-agent-${pkgver}" "${pkgdir}/usr/bin/popugai-agent"
+}
