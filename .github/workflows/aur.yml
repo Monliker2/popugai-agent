@@ -1,9 +1,8 @@
 name: Publish to AUR
 
 on:
-  push:
-    tags:
-      - 'v*'
+  release:
+    types: [published]
 
 jobs:
   publish-aur:
@@ -49,9 +48,6 @@ jobs:
       - name: Extract Version
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
-
-      - name: Wait for Release Artifacts
-        run: sleep 30 # Simple wait to ensure the build job has published artifacts to the GitHub release
 
       - name: Update PKGBUILD Version
         run: |
